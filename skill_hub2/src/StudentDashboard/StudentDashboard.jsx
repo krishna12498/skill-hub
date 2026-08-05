@@ -863,6 +863,7 @@ import {
   ProgressBar,
   Pagination,
 } from "react-bootstrap";
+import certificate from "../assets/images/certificate.png";
 
 const StudentDashboard = () => {
   const [courses, setCourses] = useState([]);
@@ -944,6 +945,41 @@ const StudentDashboard = () => {
         course.id === c.id ? { ...course, progress: updatedProgress } : course
       )
     );
+  };
+
+  const handleDownloadCertificate = async () => {
+    try {
+      // Fetch the certificate image from the imported URL
+      const response = await fetch(certificate);
+      
+      if (!response.ok) {
+        throw new Error(`Failed to fetch certificate: ${response.statusText}`);
+      }
+      
+      const blob = await response.blob();
+      
+      // Create a temporary URL for the blob
+      const blobUrl = window.URL.createObjectURL(blob);
+      
+      // Create a temporary anchor element to trigger download
+      const link = document.createElement("a");
+      link.href = blobUrl;
+      link.download = `certificate_${selectedCourse?.courseInfo?.title?.replace(/\s+/g, "_") || "course"}_${user?.uid || "user"}.png`;
+      link.style.display = "none"; // Hide the link
+      document.body.appendChild(link);
+      link.click();
+      
+      // Clean up after a short delay to ensure download starts
+      setTimeout(() => {
+        document.body.removeChild(link);
+        window.URL.revokeObjectURL(blobUrl);
+      }, 100);
+      
+      setNotify("Certificate downloaded successfully!");
+    } catch (error) {
+      console.error("Error downloading certificate:", error);
+      setNotify("Failed to download certificate. Please try again.");
+    }
   };
 
   const handlePayment = async (course) => {
@@ -1131,8 +1167,7 @@ const StudentDashboard = () => {
             <Button
               className="ms-auto"
               variant="outline-success"
-              href={`https://example.com/certificates/${selectedCourse?.id}_${user?.uid}.pdf`}
-              target="_blank"
+              onClick={handleDownloadCertificate}
             >
               Download Certificate
             </Button>
